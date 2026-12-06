@@ -2,12 +2,9 @@ package dev.garado.strings
 
 import android.Manifest
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,10 +36,18 @@ import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.LightTheme
 import com.thelightphone.sdk.ui.LightThemeController
 import com.thelightphone.sdk.ui.LightThemeTokens
+import com.thelightphone.sdk.ui.gridUnitsAsDp
+import com.thelightphone.sdk.ui.verticalGridUnitsAsDp
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private const val IN_TUNE_THRESHOLD_CENTS = 5
+
+// every element on the main screen has a fixed position
+private const val BIG_NOTE_TOP_OFFSET = 5.5f
+private const val HZ_DISPLAY_TOP_OFFSET = 14f
+private const val REFERENCE_PITCH_TOP_OFFSET = 16.5f
+private const val TUNER_GAUGE_BOTTOM_OFFSET = 8f
 
 class HomeViewModel(audio: LightAudio) : LightViewModel<Unit>() {
     private val engine = TunerEngine(audio)
@@ -94,7 +99,7 @@ class HomeScreen(
         val permissionLauncher = rememberPermissionRequestLauncher(Manifest.permission.RECORD_AUDIO)
         var wasInTune by remember { mutableStateOf(false) }
 
-        // trigger haptic the moment pitch settles within the in-tune threshold
+        // trigger haptic the moment that pitch settles within the in-tune threshold
         LaunchedEffect(pitchResult, hapticEnabled) {
             val inTune = pitchResult != null && abs(pitchResult!!.cents) <= IN_TUNE_THRESHOLD_CENTS
             if (inTune && !wasInTune && hapticEnabled) sealedActivity.vibrator.click()
@@ -111,48 +116,53 @@ class HomeScreen(
                     .fillMaxSize()
                     .background(LightThemeTokens.colors.background),
             ) {
-                Column(
+                // big note
+                Box(
                     modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .align(Alignment.TopCenter)
+                        .padding(top = BIG_NOTE_TOP_OFFSET.verticalGridUnitsAsDp()),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(bottom = 16.dp),
-                    ) {
+                    LightText(
+                        text = pitchResult?.let { toDisplayNote(it.note, noteDisplay) } ?: "─",
+                        variant = LightTextVariant.Title,
+                    )
+                    if (pitchResult != null) {
                         LightText(
-                            text = pitchResult?.let { toDisplayNote(it.note, noteDisplay) } ?: "─",
-                            variant = LightTextVariant.Title,
-                        )
-                        if (pitchResult != null) {
-                            LightText(
-                                text = pitchResult!!.octave.toString(),
-                                variant = LightTextVariant.Heading,
-                                modifier = Modifier.padding(bottom = 8.dp),
-                            )
-                        }
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(bottom = 32.dp),
-                    ) {
-                        LightText(
-                            text = pitchResult?.let { "%.1f Hz".format(it.frequency) } ?: "─",
-                            variant = LightTextVariant.Copy,
-                        )
-                        LightText(
-                            text = "A4 = $referencePitch Hz",
-                            variant = LightTextVariant.Fine,
-                            modifier = Modifier.padding(top = 4.dp),
+                            text = pitchResult!!.octave.toString(),
+                            variant = LightTextVariant.Heading,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 8.dp),
                         )
                     }
-
-                    TunerGauge(cents = pitchResult?.cents)
                 }
+
+                // Hz display
+                LightText(
+                    text = pitchResult?.let { "%.1f Hz".format(it.frequency) } ?: "─",
+                    variant = LightTextVariant.Copy,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = HZ_DISPLAY_TOP_OFFSET.verticalGridUnitsAsDp()),
+                )
+
+                // reference pitch
+                LightText(
+                    text = "A4 = $referencePitch Hz",
+                    variant = LightTextVariant.Fine,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = REFERENCE_PITCH_TOP_OFFSET.verticalGridUnitsAsDp()),
+                )
+
+                // tuner gauge
+                TunerGauge(
+                    cents = pitchResult?.cents,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 32.dp)
+                        .padding(bottom = TUNER_GAUGE_BOTTOM_OFFSET.gridUnitsAsDp()),
+                )
 
                 LightBottomBar(
                     modifier = Modifier.align(Alignment.BottomCenter),
