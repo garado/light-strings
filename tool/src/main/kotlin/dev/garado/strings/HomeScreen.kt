@@ -1,5 +1,6 @@
 package dev.garado.strings
 
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +19,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import com.thelightphone.sdk.InitialScreen
+import com.thelightphone.sdk.LightScreen
+import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
+import com.thelightphone.sdk.checkPermission
+import com.thelightphone.sdk.rememberPermissionRequestLauncher
+import com.thelightphone.sdk.shared.LightServiceMethod
+import com.thelightphone.sdk.shared.asKotlinResult
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightIcons
@@ -30,21 +38,45 @@ import com.thelightphone.sdk.ui.LightTheme
 import com.thelightphone.sdk.ui.LightThemeController
 import com.thelightphone.sdk.ui.LightThemeTokens
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 private const val IN_TUNE_THRESHOLD_CENTS = 5
+
+class HomeViewModel : LightViewModel<Unit>() {
+
+    override fun onScreenShow(screen: SimpleLightScreen<Unit>) {
+        viewModelScope.launch { refreshMicPermission() }
+    }
+
+    private suspend fun refreshMicPermission() {
+        val granted = checkPermission(Manifest.permission.RECORD_AUDIO).asKotlinResult
+            .map { it.permissionResult == LightServiceMethod.GetPermission.Result.Granted }
+            .getOrDefault(false)
+        StringsState.setMicPermissionGranted(granted)
+    }
+}
 
 @InitialScreen
 class HomeScreen(
     private val sealedActivity: SealedLightActivity,
-) : SimpleLightScreen<Unit>(sealedActivity) {
+) : LightScreen<Unit, HomeViewModel>(sealedActivity) {
+
+    override val viewModelClass: Class<HomeViewModel>
+        get() = HomeViewModel::class.java
+
+    override fun createViewModel(): HomeViewModel {
+        return HomeViewModel()
+    }
 
     @Composable
     override fun Content() {
+        val micPermissionGranted by StringsState.micPermissionGranted.collectAsState()
         val pitchResult by StringsState.pitchResult.collectAsState()
         val referencePitch by StringsState.referencePitch.collectAsState()
         val noteDisplay by StringsState.noteDisplay.collectAsState()
         val hapticEnabled by StringsState.hapticEnabled.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
+        val permissionLauncher = rememberPermissionRequestLauncher(Manifest.permission.RECORD_AUDIO)
         var wasInTune by remember { mutableStateOf(false) }
 
         // trigger haptic the moment pitch settles within the in-tune threshold
@@ -52,6 +84,10 @@ class HomeScreen(
             val inTune = pitchResult != null && abs(pitchResult!!.cents) <= IN_TUNE_THRESHOLD_CENTS
             if (inTune && !wasInTune && hapticEnabled) sealedActivity.vibrator.click()
             wasInTune = inTune
+        }
+
+        LaunchedEffect(micPermissionGranted) {
+            if (!micPermissionGranted) permissionLauncher?.launch()
         }
 
         LightTheme(colors = themeColors) {

@@ -39,6 +39,13 @@ object StringsState {
     private val _hapticEnabled = MutableStateFlow(true)
     val hapticEnabled: StateFlow<Boolean> = _hapticEnabled.asStateFlow()
 
+    private val _micPermissionGranted = MutableStateFlow(false)
+    val micPermissionGranted: StateFlow<Boolean> = _micPermissionGranted.asStateFlow()
+
+    fun setMicPermissionGranted(value: Boolean) {
+        _micPermissionGranted.value = value
+    }
+
     fun setPitchResult(value: PitchResult?) {
         _pitchResult.value = value
     }
