@@ -25,6 +25,8 @@ import com.thelightphone.sdk.LightScreen
 import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
+import com.thelightphone.sdk.audio.DefaultLightAudio
+import com.thelightphone.sdk.audio.LightAudio
 import com.thelightphone.sdk.checkPermission
 import com.thelightphone.sdk.rememberPermissionRequestLauncher
 import com.thelightphone.sdk.shared.LightServiceMethod
@@ -42,10 +44,23 @@ import kotlinx.coroutines.launch
 
 private const val IN_TUNE_THRESHOLD_CENTS = 5
 
-class HomeViewModel : LightViewModel<Unit>() {
+class HomeViewModel(audio: LightAudio) : LightViewModel<Unit>() {
+    private val engine = TunerEngine(audio)
 
     override fun onScreenShow(screen: SimpleLightScreen<Unit>) {
-        viewModelScope.launch { refreshMicPermission() }
+        viewModelScope.launch {
+            refreshMicPermission()
+            if (StringsState.micPermissionGranted.value) engine.start(viewModelScope)
+        }
+    }
+
+    override fun onScreenHide(screen: SimpleLightScreen<Unit>) {
+        engine.stop()
+    }
+
+    override fun onCleared() {
+        engine.stop()
+        super.onCleared()
     }
 
     private suspend fun refreshMicPermission() {
@@ -65,7 +80,7 @@ class HomeScreen(
         get() = HomeViewModel::class.java
 
     override fun createViewModel(): HomeViewModel {
-        return HomeViewModel()
+        return HomeViewModel(DefaultLightAudio(sealedActivity))
     }
 
     @Composable
