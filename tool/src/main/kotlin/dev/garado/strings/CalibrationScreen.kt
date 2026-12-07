@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
+import com.thelightphone.sdk.ui.LightBarButton
+import com.thelightphone.sdk.ui.LightIcons
 import com.thelightphone.sdk.ui.LightText
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.LightTheme
@@ -20,11 +22,15 @@ import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.lightClickable
 
+private val REFERENCE_PITCH_PRESETS = listOf(415, 440, 442, 443)
+
 class CalibrationScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>(sealedActivity) {
 
     @Composable
     override fun Content() {
         val themeColors by LightThemeController.colors.collectAsState()
+        val referencePitch by StringsState.referencePitch.collectAsState()
+        val isCustomSelected = referencePitch !in REFERENCE_PITCH_PRESETS
 
         LightTheme(colors = themeColors) {
             Column(
@@ -32,22 +38,30 @@ class CalibrationScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen
                     .fillMaxSize()
                     .background(LightThemeTokens.colors.background),
             ) {
-                LightTopBar(center = LightTopBarCenter.Text("Reference Pitch"))
+                LightTopBar(
+                    leftButton = LightBarButton.LightIcon(
+                        icon = LightIcons.BACK,
+                        onClick = { goBack() },
+                        sizeUnits = 1.5f,
+                    ),
+                    center = LightTopBarCenter.Text("Reference Pitch"),
+                )
 
-                Column(modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp)) {
-                    LightText(
-                        text = "A440",
-                        variant = LightTextVariant.Heading,
-                        modifier = Modifier
-                            .lightClickable {
-                                StringsState.setReferencePitch(440)
-                                goBack()
-                            }
-                            .padding(vertical = 8.dp),
-                    )
+                Column(modifier = Modifier.padding(horizontal = 32.dp)) {
+                    REFERENCE_PITCH_PRESETS.forEach { hz ->
+                        LightText(
+                            text = "A$hz",
+                            variant = LightTextVariant.Heading,
+                            underline = referencePitch == hz,
+                            modifier = Modifier
+                                .lightClickable { StringsState.setReferencePitch(hz) }
+                                .padding(vertical = 8.dp),
+                        )
+                    }
                     LightText(
                         text = "Custom",
                         variant = LightTextVariant.Heading,
+                        underline = isCustomSelected,
                         modifier = Modifier
                             .lightClickable { navigateTo(::CalibrationCustomScreen) }
                             .padding(vertical = 8.dp),

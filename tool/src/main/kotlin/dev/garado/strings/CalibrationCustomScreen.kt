@@ -42,7 +42,11 @@ class CalibrationCustomScreen(sealedActivity: SealedLightActivity) : SimpleLight
             draft.toIntOrNull()
                 ?.takeIf { it in MIN_REFERENCE_PITCH..MAX_REFERENCE_PITCH }
                 ?.let { StringsState.setReferencePitch(it) }
-                ?.also { goBack() }
+                ?.also {
+                    // skip back past CalibrationScreen straight to Settings
+                    goBack()
+                    goBack()
+                }
         }
 
         LightTheme(colors = themeColors) {
@@ -61,7 +65,7 @@ class CalibrationCustomScreen(sealedActivity: SealedLightActivity) : SimpleLight
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     LightText(
-                        text = "$draft Hz",
+                        text = "$draft",
                         variant = LightTextVariant.Title,
                         align = TextAlign.Center,
                         modifier = Modifier

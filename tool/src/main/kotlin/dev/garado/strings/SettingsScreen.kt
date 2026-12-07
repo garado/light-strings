@@ -21,6 +21,8 @@ import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightIcon
 import com.thelightphone.sdk.ui.LightIcons
 import com.thelightphone.sdk.ui.LightText
+import com.thelightphone.sdk.ui.LightTextField
+import com.thelightphone.sdk.ui.LightTextFieldUnderlineStyle
 import com.thelightphone.sdk.ui.LightTextVariant
 import com.thelightphone.sdk.ui.LightTheme
 import com.thelightphone.sdk.ui.LightThemeController
@@ -29,10 +31,7 @@ import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.lightClickable
 
-private sealed interface SettingsRow {
-    data class Navigation(val label: String, val value: String, val onClick: () -> Unit) : SettingsRow
-    data class Toggle(val label: String, val enabled: Boolean, val onClick: () -> Unit) : SettingsRow
-}
+private data class ToggleRow(val label: String, val enabled: Boolean, val onClick: () -> Unit)
 
 class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>(sealedActivity) {
 
@@ -43,13 +42,8 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
         val hapticEnabled by StringsState.hapticEnabled.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
 
-        val rows = listOf<SettingsRow>(
-            SettingsRow.Navigation(
-                label = "Reference Pitch",
-                value = if (referencePitch == 440) "A440" else "Custom (A$referencePitch)",
-                onClick = { navigateTo(::CalibrationScreen) },
-            ),
-            SettingsRow.Toggle(
+        val toggleRows = listOf(
+            ToggleRow(
                 label = "Use Flats",
                 enabled = noteDisplay == NoteDisplay.FLAT,
                 onClick = {
@@ -58,7 +52,7 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
                     )
                 },
             ),
-            SettingsRow.Toggle(
+            ToggleRow(
                 label = "In-Tune Haptic",
                 enabled = hapticEnabled,
                 onClick = { StringsState.setHapticEnabled(!hapticEnabled) },
@@ -78,12 +72,16 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
                         .weight(1f)
                         .padding(horizontal = 32.dp),
                 ) {
-                    items(rows) { row ->
-                        when (row) {
-                            is SettingsRow.Toggle -> ToggleRow(row)
-                            is SettingsRow.Navigation -> NavigationRow(row)
-                        }
+                    item {
+                        LightTextField(
+                            label = "Reference Pitch",
+                            value = if (referencePitch == 440) "A440" else "Custom (A$referencePitch)",
+                            placeholder = "A440",
+                            onClick = { navigateTo(::CalibrationScreen) },
+                            underlineStyleOverrides = LightTextFieldUnderlineStyle(thickness = 0.dp),
+                        )
                     }
+                    items(toggleRows) { row -> ToggleSettingRow(row) }
                 }
 
                 LightBottomBar(
@@ -106,39 +104,18 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
 }
 
 @Composable
-private fun ToggleRow(row: SettingsRow.Toggle) {
+private fun ToggleSettingRow(row: ToggleRow) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .lightClickable(onClick = row.onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 8.dp),
     ) {
         LightIcon(
             icon = if (row.enabled) LightIcons.TOGGLE_STATE_ON else LightIcons.TOGGLE_STATE_OFF,
             modifier = Modifier.padding(end = 16.dp),
         )
         LightText(text = row.label, variant = LightTextVariant.Copy)
-    }
-}
-
-@Composable
-private fun NavigationRow(row: SettingsRow.Navigation) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .lightClickable(onClick = row.onClick)
-            .padding(vertical = 12.dp),
-    ) {
-        LightText(text = row.label, variant = LightTextVariant.Copy, modifier = Modifier.weight(1f))
-        if (row.value.isNotEmpty()) {
-            LightText(
-                text = row.value,
-                variant = LightTextVariant.Fine,
-                modifier = Modifier.padding(end = 8.dp),
-            )
-        }
-        LightIcon(icon = LightIcons.ARROW_RIGHT)
     }
 }
