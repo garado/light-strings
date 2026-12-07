@@ -15,7 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.lifecycle.viewModelScope
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.LightScreen
@@ -42,9 +45,24 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 private const val IN_TUNE_THRESHOLD_CENTS = 5
+private const val BIG_NOTE_TEXT_SCALE = 1.3f
+
+// make the big note display bigger than the maximum sdk font size
+private fun Modifier.scaledLayoutSize(scale: Float) = this.layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val width = (placeable.width * scale).roundToInt()
+    val height = (placeable.height * scale).roundToInt()
+    layout(width, height) {
+        placeable.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
+}
 
 // every element on the main screen has a fixed position
-private const val BIG_NOTE_TOP_OFFSET = 5.5f
+private const val BIG_NOTE_TOP_OFFSET = 4.6f
 private const val HZ_DISPLAY_TOP_OFFSET = 14f
 private const val REFERENCE_PITCH_TOP_OFFSET = 16.5f
 private const val TUNER_GAUGE_BOTTOM_OFFSET = 8f
@@ -125,6 +143,7 @@ class HomeScreen(
                     LightText(
                         text = pitchResult?.let { toDisplayNote(it.note, noteDisplay) } ?: "─",
                         variant = LightTextVariant.Title,
+                        modifier = Modifier.scaledLayoutSize(BIG_NOTE_TEXT_SCALE),
                     )
                     if (pitchResult != null) {
                         LightText(
@@ -132,7 +151,7 @@ class HomeScreen(
                             variant = LightTextVariant.Heading,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .offset(x = 8.dp),
+                                .offset(x = 10.5.dp),
                         )
                     }
                 }
