@@ -117,6 +117,7 @@ class HomeScreen(
         val themeColors by LightThemeController.colors.collectAsState()
         val permissionLauncher = rememberPermissionRequestLauncher(Manifest.permission.RECORD_AUDIO)
         var wasInTune by remember { mutableStateOf(false) }
+        var preferencesLoaded by remember { mutableStateOf(false) }
 
         // trigger haptic the moment that pitch settles within the in-tune threshold
         LaunchedEffect(pitchResult, hapticEnabled) {
@@ -127,6 +128,21 @@ class HomeScreen(
 
         LaunchedEffect(micPermissionGranted) {
             if (!micPermissionGranted) permissionLauncher?.launch()
+        }
+
+        // load persisted settings once, then persist after every change
+        LaunchedEffect(Unit) {
+            StringsPreferences.load(lightContext.dataStore)
+            preferencesLoaded = true
+        }
+        LaunchedEffect(referencePitch, preferencesLoaded) {
+            if (preferencesLoaded) StringsPreferences.setReferencePitch(lightContext.dataStore, referencePitch)
+        }
+        LaunchedEffect(noteDisplay, preferencesLoaded) {
+            if (preferencesLoaded) StringsPreferences.setNoteDisplay(lightContext.dataStore, noteDisplay)
+        }
+        LaunchedEffect(hapticEnabled, preferencesLoaded) {
+            if (preferencesLoaded) StringsPreferences.setHapticEnabled(lightContext.dataStore, hapticEnabled)
         }
 
         LightTheme(colors = themeColors) {
