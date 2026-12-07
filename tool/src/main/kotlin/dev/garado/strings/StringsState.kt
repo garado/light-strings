@@ -8,9 +8,8 @@ enum class NoteDisplay { SHARP, FLAT }
 
 private val NOTE_NAMES = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
-// use unicode symbols bc ascii ones don't display w/ a good size
-private val SHARP_DISPLAY_NOTES = listOf("C", "C", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-private val FLAT_DISPLAY_NOTES = listOf("C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B")
+private val SHARP_DISPLAY_NOTES = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+private val FLAT_DISPLAY_NOTES = listOf("C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B")
 
 fun toDisplayNote(note: String, display: NoteDisplay): String {
     val idx = NOTE_NAMES.indexOf(note)
