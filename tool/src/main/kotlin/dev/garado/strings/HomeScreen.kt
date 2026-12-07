@@ -110,6 +110,7 @@ class HomeScreen(
     @Composable
     override fun Content() {
         val micPermissionGranted by StringsState.micPermissionGranted.collectAsState()
+        val micPermissionChecked by StringsState.micPermissionChecked.collectAsState()
         val pitchResult by StringsState.pitchResult.collectAsState()
         val referencePitch by StringsState.referencePitch.collectAsState()
         val noteDisplay by StringsState.noteDisplay.collectAsState()
@@ -126,8 +127,8 @@ class HomeScreen(
             wasInTune = inTune
         }
 
-        LaunchedEffect(micPermissionGranted) {
-            if (!micPermissionGranted) permissionLauncher?.launch()
+        LaunchedEffect(micPermissionChecked, micPermissionGranted) {
+            if (micPermissionChecked && !micPermissionGranted) permissionLauncher?.launch()
         }
 
         // load persisted settings once, then persist after every change

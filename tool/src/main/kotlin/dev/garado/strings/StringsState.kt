@@ -45,8 +45,12 @@ object StringsState {
     private val _micPermissionGranted = MutableStateFlow(false)
     val micPermissionGranted: StateFlow<Boolean> = _micPermissionGranted.asStateFlow()
 
+    private val _micPermissionChecked = MutableStateFlow(false)
+    val micPermissionChecked: StateFlow<Boolean> = _micPermissionChecked.asStateFlow()
+
     fun setMicPermissionGranted(value: Boolean) {
         _micPermissionGranted.value = value
+        _micPermissionChecked.value = true
     }
 
     fun setPitchResult(value: PitchResult?) {
