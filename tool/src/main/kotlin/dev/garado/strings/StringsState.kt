@@ -6,13 +6,16 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class NoteDisplay { SHARP, FLAT }
 
-private val SHARP_NOTES = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-private val FLAT_NOTES = listOf("C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B")
+private val NOTE_NAMES = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+
+// use unicode symbols bc ascii ones don't display w/ a good size
+private val SHARP_DISPLAY_NOTES = listOf("C", "C", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
+private val FLAT_DISPLAY_NOTES = listOf("C", "D♭", "D", "E♭", "E", "F", "G♭", "G", "A♭", "A", "B♭", "B")
 
 fun toDisplayNote(note: String, display: NoteDisplay): String {
-    val idx = SHARP_NOTES.indexOf(note)
+    val idx = NOTE_NAMES.indexOf(note)
     if (idx == -1) return note
-    return if (display == NoteDisplay.FLAT) FLAT_NOTES[idx] else note
+    return if (display == NoteDisplay.FLAT) FLAT_DISPLAY_NOTES[idx] else SHARP_DISPLAY_NOTES[idx]
 }
 
 data class PitchResult(

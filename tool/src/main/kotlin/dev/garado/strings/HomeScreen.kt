@@ -3,6 +3,7 @@ package dev.garado.strings
 import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -140,18 +141,32 @@ class HomeScreen(
                         .align(Alignment.TopCenter)
                         .padding(top = BIG_NOTE_TOP_OFFSET.verticalGridUnitsAsDp()),
                 ) {
-                    LightText(
-                        text = pitchResult?.let { toDisplayNote(it.note, noteDisplay) } ?: "─",
-                        variant = LightTextVariant.Title,
-                        modifier = Modifier.scaledLayoutSize(BIG_NOTE_TEXT_SCALE),
-                    )
+                    val displayNote = pitchResult?.let { toDisplayNote(it.note, noteDisplay) } ?: "─"
+                    // Use smaller separate LightText for accidental
+                    val noteLetter = displayNote.take(1)
+                    val accidental = displayNote.drop(1)
+
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        LightText(
+                            text = noteLetter,
+                            variant = LightTextVariant.Title,
+                            modifier = Modifier.scaledLayoutSize(BIG_NOTE_TEXT_SCALE),
+                        )
+                        if (accidental.isNotEmpty()) {
+                            LightText(
+                                text = accidental,
+                                variant = LightTextVariant.Heading,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
+                    }
                     if (pitchResult != null) {
                         LightText(
                             text = pitchResult!!.octave.toString(),
                             variant = LightTextVariant.Heading,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .offset(x = 10.5.dp),
+                                .offset(x = 14.dp),
                         )
                     }
                 }
