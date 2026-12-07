@@ -1,6 +1,5 @@
 package dev.garado.strings
 
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -22,6 +21,9 @@ private val MAX_TICK_HEIGHT = 40.dp
 private val MIN_TICK_HEIGHT = 16.dp
 private const val IDLE_OPACITY = 0.15f
 
+private const val SPRING_STIFFNESS = 60f
+private const val SPRING_DAMPING_RATIO = 0.52f
+
 @Composable
 fun TunerGauge(cents: Int?, modifier: Modifier = Modifier) {
     val tint = LightThemeTokens.colors.content
@@ -36,8 +38,8 @@ fun TunerGauge(cents: Int?, modifier: Modifier = Modifier) {
     val animatedTick by animateFloatAsState(
         targetValue = target,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow,
+            dampingRatio = SPRING_DAMPING_RATIO,
+            stiffness = SPRING_STIFFNESS,
         ),
         label = "tunerGaugeTick",
     )
