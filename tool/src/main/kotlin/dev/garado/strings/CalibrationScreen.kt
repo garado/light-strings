@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.thelightphone.sdk.SealedLightActivity
@@ -21,6 +22,7 @@ import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.lightClickable
+import kotlinx.coroutines.launch
 
 private val REFERENCE_PITCH_PRESETS = listOf(415, 440, 442, 443)
 
@@ -31,6 +33,7 @@ class CalibrationScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen
         val themeColors by LightThemeController.colors.collectAsState()
         val referencePitch by StringsState.referencePitch.collectAsState()
         val isCustomSelected = referencePitch !in REFERENCE_PITCH_PRESETS
+        val coroutineScope = rememberCoroutineScope()
 
         LightTheme(colors = themeColors) {
             Column(
@@ -54,7 +57,12 @@ class CalibrationScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen
                             variant = LightTextVariant.Heading,
                             underline = referencePitch == hz,
                             modifier = Modifier
-                                .lightClickable { StringsState.setReferencePitch(hz) }
+                                .lightClickable {
+                                StringsState.setReferencePitch(hz)
+                                coroutineScope.launch {
+                                    StringsPreferences.setReferencePitch(lightContext.dataStore, hz)
+                                }
+                            }
                                 .padding(vertical = 8.dp),
                         )
                     }

@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import com.thelightphone.sdk.ui.LightThemeController
 import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
+import kotlinx.coroutines.launch
 
 private const val MAX_HZ_DIGITS = 3
 
@@ -37,11 +39,15 @@ class CalibrationCustomScreen(sealedActivity: SealedLightActivity) : SimpleLight
         val themeColors by LightThemeController.colors.collectAsState()
         var draft by remember { mutableStateOf(currentReferencePitch.toString()) }
         var hasEdited by remember { mutableStateOf(false) }
+        val coroutineScope = rememberCoroutineScope()
 
         fun submit() {
             draft.toIntOrNull()
                 ?.takeIf { it in MIN_REFERENCE_PITCH..MAX_REFERENCE_PITCH }
-                ?.let { StringsState.setReferencePitch(it) }
+                ?.let { hz ->
+                    StringsState.setReferencePitch(hz)
+                    coroutineScope.launch { StringsPreferences.setReferencePitch(lightContext.dataStore, hz) }
+                }
                 ?.also {
                     // skip back past CalibrationScreen straight to Settings
                     goBack()

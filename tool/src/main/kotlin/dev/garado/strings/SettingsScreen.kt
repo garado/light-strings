@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
 import com.thelightphone.sdk.ui.lightClickable
+import kotlinx.coroutines.launch
 
 private data class ToggleRow(val label: String, val enabled: Boolean, val onClick: () -> Unit)
 
@@ -41,21 +43,26 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
         val noteDisplay by StringsState.noteDisplay.collectAsState()
         val hapticEnabled by StringsState.hapticEnabled.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
+        val coroutineScope = rememberCoroutineScope()
 
         val toggleRows = listOf(
             ToggleRow(
                 label = "Use Flats",
                 enabled = noteDisplay == NoteDisplay.FLAT,
                 onClick = {
-                    StringsState.setNoteDisplay(
-                        if (noteDisplay == NoteDisplay.FLAT) NoteDisplay.SHARP else NoteDisplay.FLAT,
-                    )
+                    val new = if (noteDisplay == NoteDisplay.FLAT) NoteDisplay.SHARP else NoteDisplay.FLAT
+                    StringsState.setNoteDisplay(new)
+                    coroutineScope.launch { StringsPreferences.setNoteDisplay(lightContext.dataStore, new) }
                 },
             ),
             ToggleRow(
                 label = "In-Tune Haptic",
                 enabled = hapticEnabled,
-                onClick = { StringsState.setHapticEnabled(!hapticEnabled) },
+                onClick = {
+                    val new = !hapticEnabled
+                    StringsState.setHapticEnabled(new)
+                    coroutineScope.launch { StringsPreferences.setHapticEnabled(lightContext.dataStore, new) }
+                },
             ),
         )
 
