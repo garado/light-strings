@@ -27,11 +27,15 @@ import com.thelightphone.sdk.ui.LightThemeController
 import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.LightTopBar
 import com.thelightphone.sdk.ui.LightTopBarCenter
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 
 private const val MAX_HZ_DIGITS = 3
+private val INVALID_SUBMIT_BUZZ_DURATION = 150.milliseconds
 
-class CalibrationCustomScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>(sealedActivity) {
+class CalibrationCustomScreen(
+    private val sealedActivity: SealedLightActivity,
+) : SimpleLightScreen<Unit>(sealedActivity) {
 
     @Composable
     override fun Content() {
@@ -42,17 +46,16 @@ class CalibrationCustomScreen(sealedActivity: SealedLightActivity) : SimpleLight
         val coroutineScope = rememberCoroutineScope()
 
         fun submit() {
-            draft.toIntOrNull()
-                ?.takeIf { it in MIN_REFERENCE_PITCH..MAX_REFERENCE_PITCH }
-                ?.let { hz ->
-                    StringsState.setReferencePitch(hz)
-                    coroutineScope.launch { StringsPreferences.setReferencePitch(lightContext.dataStore, hz) }
-                }
-                ?.also {
-                    // skip back past CalibrationScreen straight to Settings
-                    goBack()
-                    goBack()
-                }
+            val hz = draft.toIntOrNull()?.takeIf { it in MIN_REFERENCE_PITCH..MAX_REFERENCE_PITCH }
+            if (hz == null) {
+                sealedActivity.vibrator.vibrate(INVALID_SUBMIT_BUZZ_DURATION)
+                return
+            }
+            StringsState.setReferencePitch(hz)
+            coroutineScope.launch { StringsPreferences.setReferencePitch(lightContext.dataStore, hz) }
+            // skip back past CalibrationScreen straight to Settings
+            goBack()
+            goBack()
         }
 
         LightTheme(colors = themeColors) {
