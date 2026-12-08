@@ -21,8 +21,8 @@ private val MAX_TICK_HEIGHT = 40.dp
 private val MIN_TICK_HEIGHT = 16.dp
 private const val IDLE_OPACITY = 0.15f
 
-private const val SPRING_STIFFNESS = 60f
-private const val SPRING_DAMPING_RATIO = 0.52f
+private const val SPRING_STIFFNESS = 300f
+private const val SPRING_DAMPING_RATIO = 0.7f
 
 @Composable
 fun TunerGauge(cents: Int?, modifier: Modifier = Modifier) {
