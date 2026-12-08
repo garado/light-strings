@@ -26,6 +26,7 @@ import com.thelightphone.sdk.LightScreen
 import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
+import com.thelightphone.sdk.VibrationAmplitude
 import com.thelightphone.sdk.audio.DefaultLightAudio
 import com.thelightphone.sdk.audio.LightAudio
 import com.thelightphone.sdk.rememberPermissionRequestLauncher
@@ -40,10 +41,13 @@ import com.thelightphone.sdk.ui.LightThemeTokens
 import com.thelightphone.sdk.ui.gridUnitsAsDp
 import com.thelightphone.sdk.ui.verticalGridUnitsAsDp
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 
 private const val IN_TUNE_THRESHOLD_CENTS = 5
 private const val BIG_NOTE_TEXT_SCALE = 1.3f
+private val IN_TUNE_HAPTIC_DURATION = 200.milliseconds
+private val IN_TUNE_HAPTIC_AMPLITUDE = VibrationAmplitude(255)
 
 // make the big note display bigger than the maximum sdk font size
 private fun Modifier.scaledLayoutSize(scale: Float) = this.layout { measurable, constraints ->
@@ -112,7 +116,9 @@ class HomeScreen(
         // trigger haptic the moment that pitch settles within the in-tune threshold
         LaunchedEffect(pitchResult, hapticEnabled) {
             val inTune = pitchResult != null && abs(pitchResult!!.cents) <= IN_TUNE_THRESHOLD_CENTS
-            if (inTune && !wasInTune && hapticEnabled) sealedActivity.vibrator.click()
+            if (inTune && !wasInTune && hapticEnabled) {
+                sealedActivity.vibrator.vibrate(IN_TUNE_HAPTIC_DURATION, IN_TUNE_HAPTIC_AMPLITUDE)
+            }
             wasInTune = inTune
         }
 
