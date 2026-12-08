@@ -28,10 +28,7 @@ import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
 import com.thelightphone.sdk.audio.DefaultLightAudio
 import com.thelightphone.sdk.audio.LightAudio
-import com.thelightphone.sdk.checkPermission
 import com.thelightphone.sdk.rememberPermissionRequestLauncher
-import com.thelightphone.sdk.shared.LightServiceMethod
-import com.thelightphone.sdk.shared.asKotlinResult
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightIcons
@@ -73,7 +70,7 @@ class HomeViewModel(audio: LightAudio) : LightViewModel<Unit>() {
 
     override fun onScreenShow(screen: SimpleLightScreen<Unit>) {
         viewModelScope.launch {
-            refreshMicPermission()
+            refreshMicPermissionState()
             if (StringsState.micPermissionGranted.value) engine.start(viewModelScope)
         }
     }
@@ -85,13 +82,6 @@ class HomeViewModel(audio: LightAudio) : LightViewModel<Unit>() {
     override fun onCleared() {
         engine.stop()
         super.onCleared()
-    }
-
-    private suspend fun refreshMicPermission() {
-        val granted = checkPermission(Manifest.permission.RECORD_AUDIO).asKotlinResult
-            .map { it.permissionResult == LightServiceMethod.GetPermission.Result.Granted }
-            .getOrDefault(false)
-        StringsState.setMicPermissionGranted(granted)
     }
 }
 

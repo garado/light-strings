@@ -1,5 +1,6 @@
 package dev.garado.strings
 
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,11 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.viewModelScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.thelightphone.sdk.LightScreen
+import com.thelightphone.sdk.LightViewModel
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
+import com.thelightphone.sdk.rememberPermissionRequestLauncher
 import com.thelightphone.sdk.ui.LightBarButton
 import com.thelightphone.sdk.ui.LightBottomBar
 import com.thelightphone.sdk.ui.LightIcon
@@ -35,15 +40,28 @@ import kotlinx.coroutines.launch
 
 private data class ToggleRow(val label: String, val enabled: Boolean, val onClick: () -> Unit)
 
-class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>(sealedActivity) {
+class SettingsViewModel : LightViewModel<Unit>() {
+    override fun onScreenShow(screen: SimpleLightScreen<Unit>) {
+        viewModelScope.launch { refreshMicPermissionState() }
+    }
+}
+
+class SettingsScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, SettingsViewModel>(sealedActivity) {
+
+    override val viewModelClass: Class<SettingsViewModel>
+        get() = SettingsViewModel::class.java
+
+    override fun createViewModel(): SettingsViewModel = SettingsViewModel()
 
     @Composable
     override fun Content() {
         val referencePitch by StringsState.referencePitch.collectAsState()
         val noteDisplay by StringsState.noteDisplay.collectAsState()
         val hapticEnabled by StringsState.hapticEnabled.collectAsState()
+        val micPermissionGranted by StringsState.micPermissionGranted.collectAsState()
         val themeColors by LightThemeController.colors.collectAsState()
         val coroutineScope = rememberCoroutineScope()
+        val permissionLauncher = rememberPermissionRequestLauncher(Manifest.permission.RECORD_AUDIO)
 
         val toggleRows = listOf(
             ToggleRow(
@@ -79,6 +97,15 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
                         .weight(1f)
                         .padding(horizontal = 32.dp),
                 ) {
+                    item {
+                        LightTextField(
+                            label = "Microphone Access",
+                            value = if (micPermissionGranted) "Granted" else "Denied (tap to allow)",
+                            placeholder = "",
+                            onClick = { if (!micPermissionGranted) permissionLauncher?.launch() },
+                            underlineStyleOverrides = LightTextFieldUnderlineStyle(thickness = 0.dp),
+                        )
+                    }
                     item {
                         LightTextField(
                             label = "Reference Pitch",
